@@ -16,7 +16,7 @@ jobs:
       - name: Unpack source
         shell: bash
         run: |
-          mkdir app && cd app && unzip -q ../source.zip
+          mkdir app && cd app && unzip -q ../1-source.zip
       - name: Build
         shell: bash
         working-directory: app
