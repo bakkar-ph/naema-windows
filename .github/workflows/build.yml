@@ -1,0 +1,53 @@
+name: build-windows-prerelease
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unpack source
+        shell: bash
+        run: |
+          mkdir app && cd app && unzip -q ../source.zip
+      - name: Build
+        shell: bash
+        working-directory: app
+        run: |
+          npm ci
+          npx electron-builder --win nsis zip --x64 -c.win.signAndEditExecutable=false --publish never
+          ls -la dist
+      - name: Checksums and release
+        shell: bash
+        working-directory: app/dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum Naema-Setup-0.1.0.exe Naema-0.1.0-win-x64.zip | tee SHA256SUMS.txt
+          S=$(sha256sum Naema-Setup-0.1.0.exe | cut -d' ' -f1)
+          Z=$(sha256sum Naema-0.1.0-win-x64.zip | cut -d' ' -f1)
+          cat > notes.md <<NOTES
+          نعمه لويندوز، نسخة تجريبية أولى (0.1.0). مجانية وبلا إعلانات، صدقة جارية على المرحومه نعمه محمد عبدالعاطي محمد.
+
+          هذه نسخة اختبار (Pre-release): غير موقّعة رقميًا، ولم تُجرَّب على ويندوز بعد من فريق التطوير. نسخة الأندرويد لها إصدار مستقل ولا تتأثر بهذا.
+
+          التثبيت: حمّل Naema-Setup-0.1.0.exe وشغّله (تثبيت للمستخدم الحالي، لا يحتاج صلاحيات مدير). أو حمّل ملف zip وفك ضغطه وشغّل Naema.exe.
+
+          SHA-256:
+          Naema-Setup-0.1.0.exe: $S
+          Naema-0.1.0-win-x64.zip: $Z
+
+          المحتوى: مواقيت الصلاة بدون إنترنت، شاشة تذكير قبل الأذان (فيها دائمًا زر تأجيل وزر إغلاق، وEsc، ولا يتحكم التطبيق في لوحة المفاتيح)، ذكر دوري بنص وصوت، المصحف بالتفسير الميسر، الأذكار، المسبحة، القبلة.
+          الصوت: أذكار بصوت الشيخ محمد جمعة من OpenDua (CC BY 4.0)، ويحتاج إنترنت.
+
+          أمان: لا تعطّل أي حماية في جهازك، ولا تتجاوز أي تحذير أو حظر تثبيت يعرضه ويندوز. إن ظهر تحذير أو منع، فأخبرنا بما ظهر.
+          NOTES
+          sed -i 's/^          //' notes.md
+          gh release create win-v0.1.0-test Naema-Setup-0.1.0.exe Naema-0.1.0-win-x64.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --prerelease --latest=false --title "نعمه لويندوز 0.1.0 (نسخة تجريبية، Pre-release)" --notes-file notes.md
