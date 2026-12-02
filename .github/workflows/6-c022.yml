@@ -1,0 +1,65 @@
+name: build-0-2-2-final
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unpack source
+        shell: bash
+        run: |
+          mkdir app && cd app && unzip -q ../5-src-0.2.2.zip
+      - name: Build exe and zip
+        shell: bash
+        working-directory: app
+        run: |
+          npm ci
+          npx electron-builder --win nsis zip --x64 -c.win.signAndEditExecutable=false --publish never
+          ls -la dist
+      - name: Build MSIX
+        continue-on-error: true
+        shell: bash
+        working-directory: app
+        run: |
+          npx electron-builder --win appx --x64 --config electron-builder.msix.yml --publish never
+          ls -la dist-msix
+      - name: Checksums and release
+        shell: bash
+        working-directory: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir out
+          cp dist/Naema-Setup-0.2.2.exe dist/Naema-0.2.2-win-x64.zip out/
+          if [ -f dist-msix/Naema-0.2.2-x64.appx ]; then cp dist-msix/Naema-0.2.2-x64.appx out/; fi
+          cd out
+          sha256sum * | tee SHA256SUMS.txt
+          S=$(sha256sum Naema-Setup-0.2.2.exe | cut -d' ' -f1)
+          Z=$(sha256sum Naema-0.2.2-win-x64.zip | cut -d' ' -f1)
+          cat > notes.md <<NOTES
+           نعمه لويندوز، نسخة تجريبية 0.2.2 (Pre-release، ليست الإصدار الرسمي). مجانية وبلا إعلانات، صدقة جارية على المرحومة نعمة محمد عبدالعاطي محمد.
+
+           الجديد عن 0.2.1: إصلاح زر «تجربة صوت الأذان» في الإعدادات. كان يشغّل تسجيلًا احتياطيًا ثابتًا ويقطعه بعد 8 ثوانٍ مهما كان الصوت المختار. الآن زران: تجربة أذان الفجر بالصوت المختار (العفاسي أو علي ملا)، وتجربة أذان باقي الصلوات، ويعملان حتى نهاية الملف مع زر إيقاف. وإصلاح شاشة القرآن: زر «▶ استماع» بجانب عنوان كل سورة كان يشغّل السورة التالية (في صفحة الفاتحة يقرأ البقرة) بسبب خطأ في الربط، والآن يشغّل نفس السورة المكتوبة. وإصلاح خانة «كل ... دقيقة» وبقية خانات الأرقام في الإعدادات: تعرض الآن القيمة التي حفظها التطبيق فعلًا وتعيد القيمة الافتراضية إذا كُتب 0 أو تُركت فارغة.
+
+           غير موقّعة رقميًا، ولم تُجرَّب على جهاز ويندوز حقيقي من فريق التطوير (اختُبرت آليًا فقط). نسخة الأندرويد لها إصدار مستقل ولا تتأثر بهذا.
+
+           التثبيت: حمّل Naema-Setup-0.2.2.exe وشغّله (تثبيت للمستخدم الحالي، لا يحتاج صلاحيات مدير)، أو حمّل ملف zip وفك ضغطه وشغّل Naema.exe. ملف appx (إن وُجد) مخصّص لرفع المتجر وليس للتثبيت المباشر.
+
+           SHA-256:
+           Naema-Setup-0.2.2.exe: $S
+           Naema-0.2.2-win-x64.zip: $Z
+
+           الصوت: تلاوات من خوادم مؤسسة القرآن Quran Foundation وفق شروط المطورين لديها. أذكار بصوت الشيخ محمد جمعة من OpenDua (CC BY 4.0). Quran data provided by Quran Foundation. يُحذف أي محتوى فورًا بطلب صاحب الحق.
+
+           أمان: لا تعطّل أي حماية في جهازك، ولا تتجاوز أي تحذير أو حظر تثبيت يعرضه ويندوز. إن ظهر تحذير أو منع، فأخبرنا بما ظهر.
+          NOTES
+          sed -i 's/^ //' notes.md
+          gh release create win-v0.2.2-test * --repo "$GITHUB_REPOSITORY" --prerelease --latest=false --title "نعمه لويندوز 0.2.2 (نسخة تجريبية، Pre-release)" --notes-file notes.md
