@@ -1,0 +1,35 @@
+name: build-msix-test
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unpack source
+        shell: bash
+        run: |
+          mkdir app && cd app && unzip -q ../3-msix-source.zip
+      - name: Build MSIX
+        shell: bash
+        working-directory: app
+        run: |
+          npm ci
+          npx electron-builder --win appx --x64 --config electron-builder.msix.yml --publish never
+          ls -la dist-msix
+      - name: Checksum and release
+        shell: bash
+        working-directory: app/dist-msix
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum Naema-0.2.1-x64.appx | tee SHA256SUMS-msix.txt
+          printf '%s\n' 'MSIX test package for Microsoft Store submission (unsigned test, 0.2.1). Not for direct install. Not tested on a real Windows device.' > notes.md
+          gh release create win-v0.2.1-msix-test Naema-0.2.1-x64.appx SHA256SUMS-msix.txt --repo "$GITHUB_REPOSITORY" --prerelease --latest=false --title "Naema Windows 0.2.1 MSIX test package" --notes-file notes.md
