@@ -1,0 +1,35 @@
+name: build-msix-0-2-2
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unpack source
+        shell: bash
+        run: |
+          mkdir app && cd app && unzip -q ../1-4-msix-src-0.2.2.zip
+      - name: Build MSIX
+        shell: bash
+        working-directory: app
+        run: |
+          npm ci
+          npx electron-builder --win appx --x64 --config electron-builder.msix.yml --publish never
+          ls -la dist-msix
+      - name: Checksum and release
+        shell: bash
+        working-directory: app/dist-msix
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum Naema-0.2.2-x64.appx | tee SHA256SUMS-msix.txt
+          printf '%s\n' 'حزمة MSIX لنعمه ويندوز 0.2.2 مخصصة للرفع على متجر مايكروسوفت عبر Partner Center — مايكروسوفت توقّع الحزمة تلقائيًا بعد المراجعة. ليست للتثبيت المباشر على الجهاز. نسخة تجريبية (Pre-release): لم تُجرَّب على جهاز ويندوز حقيقي، اختُبرت آليًا فقط.' '' 'المحتوى مطابق لنسخة 0.2.2 المنشورة في win-v0.2.2-test (نفس ملفات التطبيق من الحزمة المعبأة، بنفس هوية المتجر والناشر).' '' 'الصوت: تلاوات من خوادم مؤسسة القرآن Quran Foundation وفق شروط المطورين لديها. أذكار بصوت الشيخ محمد جمعة من OpenDua (CC BY 4.0). Quran data provided by Quran Foundation. يُحذف أي محتوى فورًا بطلب صاحب الحق.' > notes.md
+          gh release create win-v0.2.2-msix-test Naema-0.2.2-x64.appx SHA256SUMS-msix.txt notes.md --repo "$GITHUB_REPOSITORY" --prerelease --latest=false --title "نعمه لويندوز 0.2.2 — حزمة MSIX للمتجر (تجريبية)" --notes-file notes.md
