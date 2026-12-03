@@ -1,0 +1,76 @@
+name: build-0-2-2-hotfix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unpack source
+        shell: bash
+        run: |
+          mkdir app && cd app && unzip -q ../3-6-src-0.2.2-hotfix.zip && ls
+      - name: Install
+        shell: bash
+        working-directory: app
+        run: npm ci
+      - name: Build exe and zip
+        shell: bash
+        working-directory: app
+        run: |
+          npx electron-builder --win nsis zip --x64 -c.win.signAndEditExecutable=false --publish never
+          ls -la dist
+      - name: Build MSIX
+        shell: bash
+        working-directory: app
+        run: |
+          npx electron-builder --win appx --x64 --config electron-builder.msix.yml --publish never
+          ls -la dist-msix
+      - name: Replace old test releases
+        shell: bash
+        working-directory: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete win-v0.2.2-test --yes || true
+          gh release delete win-v0.2.2-msix-test --yes || true
+          cd dist
+          sha256sum Naema-Setup-0.2.2.exe Naema-0.2.2-win-x64.zip | tee SHA256SUMS.txt
+          S=$(sha256sum Naema-Setup-0.2.2.exe | cut -d' ' -f1)
+          Z=$(sha256sum Naema-0.2.2-win-x64.zip | cut -d' ' -f1)
+          cat > notes.md <<'NOTES'
+           نعمه لويندوز، نسخة تجريبية 0.2.2 (Pre-release، ليست الإصدار الرسمي). مجانية وبلا إعلانات، صدقة جارية على المرحومة نعمة محمد عبدالعاطي محمد.
+
+           الجديد عن 0.2.1:
+           • بعد الصلاة أصبح قسمين تختار بينهما: «أذكار السنة» (بالدليل من صحيح السنة) و«أدعية مستحبة» (أدعية مسجد أبو الحجاج الثلاثون كما هي دون تغيير)، ولكل قسم عدّاده المستقل.
+           • إعداد جديد «سرعة صوت الأذكار»: ١٫٠ أو ١٫٢٥ (الافتراضي) أو ١٫٥ أو ١٫٧٥، مثل نسخة أندرويد. لا يؤثر على تلاوة القرآن ولا على الأذان.
+           • تعديل المواقيت يدويًا بالدقائق لكل صلاة من الإعدادات (مع الشروق)، يُحفظ ويُطبَّق فورًا على العرض والقفل والأذان.
+           • إصلاح عدّاد الأذكار: كان يكمل العد من حيث توقف الذكر السابق، والآن يبدأ كل ذكر من الصفر.
+           • إصلاح عدّاد «الصلاة القادمة»: كان يعدّ للشروق بين الفجر والشروق، والآن يعدّ دائمًا للصلاة الفعلية التالية (الشروق يبقى ظاهرًا في شريط المواقيت).
+           • إكمال سطر الإهداء: «المرحومة: نعمه محمد عبدالعاطي محمد، وجميع أمواتنا وأمواتكم».
+           • إصلاح تشكيل الحروف العربية في نصوص الأذكار والأدعية: أُضيف خط Amiri داخل التطبيق فلا يعتمد على خطوط الجهاز.
+           • إصلاح زر «تجربة صوت الأذان» في الإعدادات: زران الآن — تجربة أذان الفجر بالصوت المختار (العفاسي أو علي ملا) وتجربة أذان باقي الصلوات — ويعملان حتى نهاية الملف مع زر إيقاف.
+           • إصلاح شاشة القرآن: زر «▶ استماع» بجانب عنوان كل سورة كان يشغّل السورة التالية بسبب خطأ في الربط، والآن يشغّل نفس السورة المكتوبة.
+           • إصلاح خانة «كل ... دقيقة» وبقية خانات الأرقام في الإعدادات: تعرض القيمة المحفوظة فعلًا وتعيد الافتراضية إذا كُتب 0 أو تُركت فارغة.
+
+           غير موقّعة رقميًا، ولم تُجرَّب على جهاز ويندوز حقيقي من فريق التطوير (اختُبرت آليًا فقط). نسخة الأندرويد لها إصدار مستقل ولا تتأثر بهذا.
+
+           التثبيت: حمّل Naema-Setup-0.2.2.exe وشغّله (تثبيت للمستخدم الحالي، لا يحتاج صلاحيات مدير)، أو حمّل ملف zip وفك ضغطه وشغّل Naema.exe.
+
+           الصوت: تلاوات من خوادم مؤسسة القرآن Quran Foundation وفق شروط المطورين لديها. أذكار بصوت الشيخ محمد جمعة من OpenDua (CC BY 4.0). Quran data provided by Quran Foundation. يُحذف أي محتوى فورًا بطلب صاحب الحق.
+
+           أمان: لا تعطّل أي حماية في جهازك، ولا تتجاوز أي تحذير أو حظر تثبيت يعرضه ويندوز. إن ظهر تحذير أو منع، فأخبرنا بما ظهر.
+          NOTES
+          printf '\nSHA-256:\nNaema-Setup-0.2.2.exe: %s\nNaema-0.2.2-win-x64.zip: %s\n' "$S" "$Z" >> notes.md
+          gh release create win-v0.2.2-test Naema-Setup-0.2.2.exe Naema-0.2.2-win-x64.zip SHA256SUMS.txt notes.md --repo "$GITHUB_REPOSITORY" --prerelease --latest=false --title "نعمه لويندوز 0.2.2 (نسخة تجريبية، Pre-release)" --notes-file notes.md
+          cd ../dist-msix
+          sha256sum Naema-0.2.2-x64.appx | tee SHA256SUMS-msix.txt
+          printf '%s\n' 'حزمة MSIX لنعمه ويندوز 0.2.2 مخصصة للرفع على متجر مايكروسوفت عبر Partner Center — مايكروسوفت توقّع الحزمة تلقائيًا بعد المراجعة. ليست للتثبيت المباشر على الجهاز. نسخة تجريبية (Pre-release): لم تُجرَّب على جهاز ويندوز حقيقي، اختُبرت آليًا فقط.' '' 'المحتوى مطابق لنسخة 0.2.2 المنشورة في win-v0.2.2-test (نفس ملفات التطبيق، بنفس هوية المتجر والناشر)، وتشمل إصلاح عدّاد «الصلاة القادمة».' '' 'الصوت: تلاوات من خوادم مؤسسة القرآن Quran Foundation وفق شروط المطورين لديها. أذكار بصوت الشيخ محمد جمعة من OpenDua (CC BY 4.0). Quran data provided by Quran Foundation. يُحذف أي محتوى فورًا بطلب صاحب الحق.' > notes.md
+          gh release create win-v0.2.2-msix-test Naema-0.2.2-x64.appx SHA256SUMS-msix.txt notes.md --repo "$GITHUB_REPOSITORY" --prerelease --latest=false --title "نعمه لويندوز 0.2.2 — حزمة MSIX للمتجر (تجريبية)" --notes-file notes.md
