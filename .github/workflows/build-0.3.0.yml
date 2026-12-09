@@ -1,0 +1,44 @@
+name: Build Naema 0.3.0 for Windows
+
+# Builds the Windows installer and portable zip on a real Windows runner, so the
+# exe gets its icon and version metadata applied natively and the bundled speech
+# engine (sherpa-onnx-win-x64) is loaded on the platform it ships to.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - windows-0.3.0
+
+defaults:
+  run:
+    working-directory: src
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # npm install, not npm ci: sherpa-onnx-win-x64 declares os: win32, so it can
+      # only be resolved on a Windows runner and cannot appear in a Linux-made lockfile.
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Check the speech engine loads on Windows
+        run: node -e "const a=require('sherpa-onnx-node'); console.log('speech engine loaded:', !!a)"
+
+      - name: Build
+        run: npx electron-builder --win nsis zip --x64 --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: naema-0.3.0-win-x64
+          path: |
+            src/dist/*.exe
+            src/dist/*.zip
+          if-no-files-found: error

@@ -1,0 +1,75 @@
+{
+  "name": "naema",
+  "version": "0.3.0",
+  "description": "نعمه: مواقيت الصلاة والأذكار والمصحف، صدقة جارية",
+  "main": "main.js",
+  "author": {
+    "name": "Naema"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "sherpa-onnx-linux-x64": "2.0.3"
+  },
+  "build": {
+    "appId": "org.naema.app",
+    "productName": "Naema",
+    "copyright": "Free, sadaqah jariyah",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**",
+      "data/**",
+      "renderer/**",
+      "build/icon.png",
+      "package.json",
+      "node_modules/sherpa-onnx-node/**",
+      "node_modules/sherpa-onnx-win-x64/**",
+      "!node_modules/sherpa-onnx-linux-x64/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Naema-${version}-win-x64.${ext}"
+    },
+    "asar": true,
+    "compression": "maximum",
+    "electronLanguages": [
+      "en-US",
+      "ar"
+    ],
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "Naema",
+      "artifactName": "Naema-Setup-${version}.exe"
+    },
+    "asarUnpack": [
+      "node_modules/sherpa-onnx-*/**"
+    ]
+  },
+  "dependencies": {
+    "sherpa-onnx-node": "2.0.3",
+    "sherpa-onnx-win-x64": "2.0.3"
+  }
+}

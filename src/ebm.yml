@@ -1,0 +1,35 @@
+appId: org.naema.app
+productName: Naema
+copyright: Free, sadaqah jariyah
+files:
+  - main.js
+  - preload.js
+  - src/**
+  - data/**
+  - renderer/**
+  - build/icon.png
+  - package.json
+directories:
+  output: dist-msix
+asar: true
+compression: maximum
+electronLanguages:
+  - en-US
+  - ar
+win:
+  target:
+    - target: appx
+      arch:
+        - x64
+  icon: build/icon.ico
+  signAndEditExecutable: false
+appx:
+  identityName: AB53A18B.43784A21F40F7
+  publisher: CN=1E6C97C8-54BC-40CB-8F55-256B8739F28B
+  publisherDisplayName: محمد سيد نور الدين
+  applicationId: Naema
+  displayName: نعمه
+  languages:
+    - ar-EG
+  backgroundColor: "#0B4F4A"
+  artifactName: Naema-${version}-x64.appx

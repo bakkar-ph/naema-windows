@@ -1,0 +1,21 @@
+const { app, BrowserWindow } = require('electron');
+const fs = require('fs');
+const ud = '/tmp/naema-ud-pp-' + Date.now();
+fs.mkdirSync(ud, { recursive: true });
+fs.writeFileSync(ud + '/settings.json', JSON.stringify({ setupDone: true }));
+app.setPath('userData', ud);
+require('/home/sandbox/winapp/main.js');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ev = (w, js) => w.webContents.executeJavaScript(js, true);
+app.whenReady().then(async () => {
+  const w = BrowserWindow.getAllWindows()[0];
+  await sleep(3000);
+  await ev(w, "document.querySelector('#t-postprayer').click()"); await sleep(500);
+  const state = () => ev(w, "JSON.stringify({step: (document.querySelector('.muted')||{}).textContent, cnt: (document.querySelector('.n')||{}).textContent})");
+  const press = async (n) => { for (let i = 0; i < n; i++) { await ev(w, "document.querySelector('#main .big').click()"); await sleep(60); } };
+  console.log('start', await state());
+  await press(3); console.log('after 3 presses (item1 n=3)', await state());
+  await press(1); console.log('after 1 press on item2 (n=3) - must show ١ / ٣', await state());
+  await press(2); console.log('after 2 more (item2 done)', await state());
+  app.exit(0);
+});

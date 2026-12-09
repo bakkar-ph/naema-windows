@@ -1,0 +1,52 @@
+@font-face{font-family:"Amiri Quran";src:url("AmiriQuran-Regular.ttf")}
+@font-face{font-family:"Amiri";src:url("Amiri-Regular.ttf")}
+:root{--p:#0B4F4A;--p2:#0B7A72;--gold:#C9A227;--bg:#E6F2F3;--text:#1B2B2A;--muted:#4F6866}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);direction:rtl}
+button{font-family:inherit;font-size:16px;border:0;border-radius:12px;padding:10px 18px;background:var(--p2);color:#fff;cursor:pointer}
+button:hover{filter:brightness(1.1)} button.alt{background:#fff;color:var(--p);border:1px solid var(--p2)} button.gold{background:var(--gold);color:#222}
+select,input[type=number],input[type=text]{font-family:inherit;font-size:15px;padding:7px 10px;border:1px solid #9bbcbc;border-radius:8px;background:#fff}
+#app{display:flex;flex-direction:column;height:100%}
+nav{display:flex;gap:4px;background:var(--p);padding:6px 10px;flex-wrap:wrap}
+nav button{background:transparent;border-radius:10px;padding:8px 14px;font-size:15px}
+nav button.on{background:var(--gold);color:#222;font-weight:bold}
+main{flex:1;overflow:auto;padding:18px 22px}
+.hero{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;border-radius:20px;padding:20px 24px;text-align:center}
+.hero .nm{font-size:40px;font-weight:bold}.hero .tm{font-size:24px;color:#ffe08a;font-weight:bold}.hero .cd{font-size:46px;font-weight:bold;direction:ltr}
+.pill{display:inline-block;background:rgba(255,255,255,.2);border-radius:12px;padding:6px 12px;margin:8px 0;font-size:14px}
+.card{background:#fff;border-radius:16px;padding:14px 18px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.card.warn{background:#fff4d6;border:1px solid var(--gold)}
+.times{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.times div{background:#fff;border-radius:14px;padding:12px;text-align:center}.times div.nx{outline:3px solid var(--gold)}
+.times b{display:block;font-size:18px;color:var(--p)}.times span{font-size:22px;direction:ltr;display:inline-block}
+.ded{text-align:center;color:var(--p);font-size:18px;font-weight:bold;white-space:pre-line}
+.ded-all{font-weight:normal;opacity:.85;font-size:.88em}
+.muted{color:var(--muted);font-size:14px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+h2{color:var(--p);margin:6px 0 10px}
+.dhikr{font-family:"Amiri","Amiri Quran","Traditional Arabic",serif;font-size:24px;line-height:2.1;white-space:pre-wrap}
+.list a{display:block;padding:10px 14px;background:#fff;border-radius:10px;margin:5px 0;cursor:pointer;color:var(--text)}
+.list a:hover{background:#d3e9e9}
+.mushaf{background:#fbf7ea;border:2px solid var(--gold);border-radius:12px;padding:18px 26px;font-family:"Amiri Quran",serif;font-size:30px;line-height:2.3;text-align:justify;text-justify:inter-word}
+.mushaf .sh{background:var(--p2);color:#fff;text-align:center;border-radius:8px;margin:10px 0;font-size:26px;padding:2px}
+.mushaf .bs{text-align:center;font-size:30px}.mushaf .ay{cursor:pointer}.mushaf .ay:hover,.mushaf .ay.sel{background:#fff1b8}
+.mushaf .no{color:var(--gold);font-size:22px}.bm{color:#c0392b}
+.tafsir{background:#fff;border-right:5px solid var(--p2);padding:10px 14px;margin:10px 0;font-size:17px;line-height:1.9}
+.tasbeeh{text-align:center}.tasbeeh .n{font-size:90px;color:var(--p);font-weight:bold}
+.tasbeeh button.big{font-size:28px;padding:22px 60px;border-radius:50px}
+.dial{width:260px;height:260px;border-radius:50%;border:4px solid var(--p);margin:14px auto;position:relative;background:#fff}
+.dial i{position:absolute;left:50%;top:50%;width:6px;height:112px;background:var(--gold);transform-origin:50% 100%;margin-left:-3px;margin-top:-112px;border-radius:3px}
+.dial u{position:absolute;text-decoration:none;font-weight:bold;color:var(--p)}
+label.sw{display:flex;gap:8px;align-items:center;margin:8px 0}
+.small{font-size:13px;white-space:pre-wrap;line-height:1.8}
+
+/* الحفظ والتسميع */
+.hz-ayah{font-family:"Amiri Quran",serif;font-size:30px;line-height:2.3;text-align:right;background:#fbf7ea;border:2px solid var(--gold);border-radius:12px;padding:14px 20px}
+.hz-ayah.small-ayah{font-size:24px;line-height:2.1;background:#fff;border:1px solid #d8e6e6;padding:10px 14px}
+.hz-hid{color:var(--gold);cursor:pointer;border-bottom:2px dotted var(--gold)}
+.hz-no{color:var(--gold);font-size:22px}
+.hz-ok{color:#1b7f3b}
+.hz-bad{color:#c62828}
+.hz-fix{color:var(--muted);font-size:.78em}
+.hz-extra{color:#b26a00}
+.hz-grey{color:#6b7b79}
+.hz-input{width:100%;font-family:"Amiri Quran",serif;font-size:20px;padding:10px;border:1px solid #9bbcbc;border-radius:10px;direction:rtl;background:#fff;color:var(--text)}
