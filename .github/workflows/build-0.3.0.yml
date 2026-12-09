@@ -40,18 +40,19 @@ jobs:
         run: |
           set -e
           ls -l dist
-          test -f dist/Naema-0.3.0-win-x64.exe
+          test -n "$(ls dist/*Setup*.exe)"
           test -f dist/Naema-0.3.0-win-x64.zip
-          npx asar list dist/win-unpacked/resources/app.asar > asar.txt
-          grep -qx "/renderer/hifz.js" asar.txt
-          grep -qx "/main.js" asar.txt
-          grep -qx "/preload.js" asar.txt
-          grep -q "sherpa-onnx-win-x64/sherpa-onnx.node" asar.txt
-          grep -q "sherpa-onnx-win-x64/onnxruntime.dll" asar.txt
-          if grep -q "sherpa-onnx-linux" asar.txt; then echo "linux module leaked into the Windows package"; exit 1; fi
-          ls -l dist/win-unpacked/resources/app.asar.unpacked/node_modules
-          echo "package contents verified"
-
+          cat > verify.js <<'JS'
+          const asar = require('@electron/asar');
+          const list = asar.listPackage('dist/win-unpacked/resources/app.asar').map((p) => p.replace(/\\/g, '/'));
+          const must = ['/renderer/hifz.js', '/main.js', '/preload.js', '/node_modules/sherpa-onnx-win-x64/sherpa-onnx.node', '/node_modules/sherpa-onnx-win-x64/onnxruntime.dll'];
+          let bad = 0;
+          for (const m of must) { if (!list.includes(m)) { console.error('MISSING ' + m); bad = 1; } }
+          if (list.some((p) => p.includes('sherpa-onnx-linux'))) { console.error('linux module leaked into the Windows package'); bad = 1; }
+          if (bad) { process.exit(1); }
+          console.log('asar ok, entries: ' + list.length);
+          JS
+          node verify.js
       - uses: actions/upload-artifact@v4
         with:
           name: naema-0.3.0-win-x64
