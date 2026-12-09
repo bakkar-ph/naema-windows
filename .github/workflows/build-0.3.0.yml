@@ -9,6 +9,11 @@ on:
   push:
     branches:
       - windows-0.3.0
+    tags:
+      - 'win-v0.3.0*'
+
+permissions:
+  contents: write
 
 defaults:
   run:
@@ -60,3 +65,27 @@ jobs:
             src/dist/*.exe
             src/dist/*.zip
           if-no-files-found: error
+      - name: Publish release assets
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: نعمه لويندوز 0.3.0
+          prerelease: true
+          body: |
+            نعمه لويندوز 0.3.0
+
+            الحفظ والتسميع:
+            - اختر السورة والآيات، استمع للشيخ آية آية، وكرر.
+            - أخفِ الكلمات وسمّع من حفظك، واضغط على أي كلمة مخفية لتظهر.
+            - تسميع كتابة بثلاثة أوضاع، مع تصحيح فوري.
+            - تسميع صوتي على جهازك بدون إنترنت، ويحتاج تنزيل ملفات المحرك مرة واحدة عند أول استخدام.
+
+            الذكر الدوري:
+            - كل موعد ذكر مختلف، وتختار الأذكار اللي يدور بينها.
+
+            التثبيت: شغّل Naema-Setup-0.3.0.exe، أو فك ضغط النسخة المحمولة وشغّل Naema.exe.
+          files: |
+            src/dist/Naema-Setup-0.3.0.exe
+            src/dist/Naema-0.3.0-win-x64.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
