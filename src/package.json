@@ -10,8 +10,7 @@
   "private": true,
   "devDependencies": {
     "electron": "^45.5.0",
-    "electron-builder": "^26.18.0",
-    "sherpa-onnx-linux-x64": "2.0.3"
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "org.naema.app",
@@ -71,5 +70,8 @@
   "dependencies": {
     "sherpa-onnx-node": "2.0.3",
     "sherpa-onnx-win-x64": "2.0.3"
+  },
+  "optionalDependencies": {
+    "sherpa-onnx-linux-x64": "2.0.3"
   }
 }
