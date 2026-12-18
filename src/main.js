@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const Prayer = require('./src/prayer.js');
 const Audio2 = require('./src/audio.js');
+const MicGate = require('./src/micgate.js');
 const RECITERS = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'reciters.json'), 'utf8'));
 
 const APP_ID = 'org.naema.app';
@@ -222,6 +223,21 @@ function computeNextInterval() {
   for (let k = 0; k < (24 * 60) / Math.max(1, settings.intervalMin) + 2; k++, t += step) if (inWindow(t)) return t;
   return 0;
 }
+// a call, a video call or a recorder has the microphone: keep the text, drop the sound
+function micUrgent(now, day) {
+  if (popupWin || lockWins.length) return true;                       // something may be playing right now
+  if (settings.intervalOn && nextIntervalAt && nextIntervalAt - now < 120000) return true;
+  if (settings.adhanOn && day) {
+    for (const i of [Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA]) {
+      if (day.ms[i] - now < 180000 && day.ms[i] - now > -120000) return true;
+    }
+  }
+  return false;
+}
+function stopAlertAudio() {
+  if (popupWin && !popupWin.isDestroyed()) { try { popupWin.webContents.send('audio:stop'); } catch (e) { /* ignore */ } }
+  lockWins.forEach((w) => { try { if (!w.isDestroyed()) w.webContents.send('audio:stop'); } catch (e) { /* ignore */ } });
+}
 const notified = new Set();
 function tick() {
   const now = Date.now();
@@ -229,6 +245,8 @@ function tick() {
   // lock auto-close: 60 minutes after it opened (as on Android) or 60 min after the adhan
   if (lockWins.length && lockState && now - lockState.openedAt > 60 * 60000) closeLock();
   const days = [timesFor(0), timesFor(1)];
+  MicGate.poll(now, micUrgent(now, days[0]));
+  const micBusy = MicGate.busy();   // a call, a video call, or another app recording from the mic
   if (!lockWins.length && now >= snoozeUntil) {
     outer: for (const day of days) {
       for (const idx of [Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA]) {
@@ -251,8 +269,8 @@ function tick() {
           const local = Audio2.adhanPath(name);
           const src = local ? require('url').pathToFileURL(local).toString() : null;
           const lockOpen = lockWins.length && lockState && lockState.idx === idx;
-          if (lockOpen) lockWins.forEach((w) => { try { w.webContents.send('adhan:play', { src }); } catch (e) {} });
-          else showPopup({ text: 'حان الآن وقت صلاة ' + Prayer.NAMES_AR[idx], url: src || 'adhan_fallback.ogg', keep: true });
+          if (lockOpen) { if (!micBusy) lockWins.forEach((w) => { try { w.webContents.send('adhan:play', { src }); } catch (e) {} }); }
+          else showPopup({ text: 'حان الآن وقت صلاة ' + Prayer.NAMES_AR[idx], url: micBusy ? null : (src || 'adhan_fallback.ogg'), keep: true });
         }
       }
     }
@@ -286,7 +304,7 @@ function tick() {
     if (nextIntervalAt && now >= nextIntervalAt) {
       if (!lockWins.length && now - nextIntervalAt < 120000 && inWindow(now)) {
         const d = pickIntervalDhikr();
-        showPopup({ text: d.text, url: settings.intervalSound ? d.url : null, speed: settings.playSpeed });
+        showPopup({ text: d.text, url: (settings.intervalSound && !micBusy) ? d.url : null, speed: settings.playSpeed });
       }
       nextIntervalAt = computeNextInterval();
     }
@@ -520,6 +538,8 @@ app.whenReady().then(() => {
   Audio2.init(app.getPath('userData'), (kind, payload) => {
     if (mainWin && !mainWin.isDestroyed()) { try { mainWin.webContents.send('audio:progress', { kind, payload }); } catch (e) {} }
   });
+  MicGate.start();
+  MicGate.onChange((b) => { if (b) stopAlertAudio(); });
   Audio2.adhanEnsure(settings.adhanFajrVoice);
   Audio2.syncDueInBackground(RECITERS.chapterReciters);
   try {

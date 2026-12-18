@@ -1,0 +1,97 @@
+name: Build Naema 0.3.1 for Windows
+
+# Builds the Windows installer and portable zip on a real Windows runner, so the exe gets
+# its icon and version metadata applied natively and the bundled speech engine
+# (sherpa-onnx-win-x64) is loaded on the platform it ships to.
+#
+# 0.3.1 = 0.3.0 plus: the adhan and the dhikr sounds are muted while another app is on the
+# microphone (calls, video calls, recorders), and every screen keeps its scroll position
+# when you come back to it.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - windows-0.3.1
+    tags:
+      - 'win-v0.3.1*'
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: src
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # npm install, not npm ci: sherpa-onnx-win-x64 declares os: win32, so it can
+      # only be resolved on a Windows runner and cannot appear in a Linux-made lockfile.
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Check the speech engine loads on Windows
+        run: node -e "const a=require('sherpa-onnx-node'); console.log('speech engine loaded:', !!a)"
+
+      - name: Check the microphone gate reads this Windows machine
+        run: node -e "const g=require('./src/micgate.js'); g.start(); setTimeout(()=>{ const s=g.status(); if (typeof s.busy!=='boolean') process.exit(1); console.log('mic gate state:', JSON.stringify(s)); }, 1500)"
+
+      - name: Build
+        run: npx electron-builder --win nsis zip --x64 --publish never
+
+      - name: Verify the built package
+        shell: bash
+        run: |
+          set -e
+          ls -l dist
+          test -n "$(ls dist/*Setup*.exe)"
+          test -f dist/Naema-0.3.1-win-x64.zip
+          cat > verify.js <<'JS'
+          const asar = require('@electron/asar');
+          const list = asar.listPackage('dist/win-unpacked/resources/app.asar').map((p) => p.replace(/\\/g, '/'));
+          const must = ['/renderer/hifz.js', '/main.js', '/preload.js', '/src/micgate.js', '/node_modules/sherpa-onnx-win-x64/sherpa-onnx.node', '/node_modules/sherpa-onnx-win-x64/onnxruntime.dll'];
+          let bad = 0;
+          for (const m of must) { if (!list.includes(m)) { console.error('MISSING ' + m); bad = 1; } }
+          if (list.some((p) => p.includes('sherpa-onnx-linux'))) { console.error('linux module leaked into the Windows package'); bad = 1; }
+          if (bad) { process.exit(1); }
+          console.log('asar ok, entries: ' + list.length);
+          JS
+          node verify.js
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: naema-0.3.1-win-x64
+          path: |
+            src/dist/*.exe
+            src/dist/*.zip
+          if-no-files-found: error
+
+      - name: Publish release assets
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: نعمه لويندوز 0.3.1
+          prerelease: true
+          body: |
+            نعمه لويندوز 0.3.1
+
+            الجديد:
+            - كتم الأذان وأصوات الأذكار تلقائيًا أثناء المكالمات ومكالمات الفيديو، وأثناء أي تطبيق آخر يسجّل من الميكروفون. لو بدأت مكالمة والأذان شغّال، الصوت يتوقف فورًا والنص يفضل ظاهر.
+            - الرجوع من أي صفحة جوه التطبيق يرجعك لنفس مكان السكرول اللي كنت فيه، مش من أول الصفحة.
+
+            وكل اللي في 0.3.0 موجود: الحفظ والتسميع (كتابة وصوت)، والذكر الدوري، والمصحف والتفسير، والأذكار، والمذاهب، والتنزيلات.
+
+            التثبيت: شغّل Naema-Setup-0.3.1.exe، أو فك ضغط النسخة المحمولة وشغّل Naema.exe.
+          files: |
+            src/dist/Naema-Setup-0.3.1.exe
+            src/dist/Naema-0.3.1-win-x64.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

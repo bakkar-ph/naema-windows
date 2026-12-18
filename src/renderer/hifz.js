@@ -153,6 +153,7 @@ function hzRender() {
   c.append(el('div', { className: 'row' }, next, prev));
   m.append(c);
   m.append(el('div', { className: 'muted', style: 'font-size:11px', textContent: D.reciters.AUDIO_CREDIT }));
+  viewSet('hz:' + ST.cur);
 }
 function hzPlay(loop) {
   hzStopAudio();
@@ -187,6 +188,7 @@ function hzFinishScreen(m) {
   m.append(el('div', { className: 'card', style: 'text-align:center' },
     el('div', { className: 'dhikr', style: 'font-size:20px;color:var(--p)', textContent: 'ما شاء الله، أتممت الآيات ' + AR(HZ.from) + ' إلى ' + AR(HZ.to) + ' من سورة ' + hzSuraName(HZ.sura) + '.\nحُفظت في قائمة محفوظاتي لتراجعها لاحقًا. تقبّل الله منك 🤍' }),
     el('div', { className: 'row', style: 'justify-content:center' }, el('button', { textContent: 'رجوع', onclick: () => { go('hifz'); } }))));
+  viewSet('hzfin');
 }
 
 // ------------------------------------------------------------------ writing test (TypeActivity)
@@ -210,6 +212,7 @@ function tyRenderHome() {
   card.append(el('div', { className: 'muted', style: 'font-size:12px', textContent: 'المقارنة بنص مصحف Tanzil وتتجاهل التشكيل واختلاف الهمزات والألف والياء. هذه أداة مراجعة وليست بديلاً عن شيخ ولا تغيّر نص القرآن.' }));
   m.append(card);
   m.append(el('div', { className: 'muted', style: 'font-size:11px', textContent: D.reciters.AUDIO_CREDIT }));
+  viewSet('ty');
 }
 function tyStart() {
   TY.idx = (TY.mode === 1 ? Math.max(HZ.from, 2) : HZ.from) - 1;
@@ -251,12 +254,14 @@ function tyStep() {
     el('button', { className: 'alt', id: 'ty-next', textContent: 'التالي', onclick: () => { TY.idx++; tyStep(); } }),
     el('button', { className: 'alt', textContent: 'رجوع', onclick: () => tyRenderHome() })));
   m.append(card, out);
+  viewSet('tys:' + TY.idx);
 }
 function tyDone() {
   const m = $('#main'); m.replaceChildren();
   m.append(el('div', { className: 'card', style: 'text-align:center' },
     el('div', { className: 'dhikr', style: 'font-size:18px;color:var(--p)', textContent: 'أتممت الآيات المحددة. تقبّل الله منك.' }),
     el('button', { textContent: 'رجوع', onclick: () => tyRenderHome() })));
+  viewSet('tydone');
 }
 
 // word comparison shared with the Android app: ignore tashkeel, hamza forms, alef/ya/ta-marbuta differences
@@ -401,6 +406,7 @@ async function voiceRenderHome() {
   }
   m.append(card);
   m.append(el('div', { className: 'muted', style: 'font-size:11px', textContent: 'التعرف على التلاوة: نموذج whisper-base-ar-quran من Tarteel AI (Apache 2.0) بصيغة ONNX من rifartboy/mutqin-asr، ومحرك sherpa-onnx (Apache 2.0). يعمل بدون إنترنت بعد التنزيل.' }));
+  viewSet('voice');
 }
 async function voiceDownload() {
   const b = $('#vo-download'); if (b) { b.disabled = true; b.textContent = 'جارٍ التنزيل…'; }
@@ -504,6 +510,7 @@ function voiceRender() {
   }
   m.append(row);
   m.append(el('div', { className: 'muted', style: 'font-size:11px', textContent: VO_DISCLAIMER }));
+  viewSet('vo:' + VO.mode + ':' + VO.cur + ':' + (VO.finished ? 'f' : 'l'));
 }
 function voicePlayThenListen() {
   hzStopAll();

@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('api', {
   audioRm: (id, s) => ipcRenderer.invoke('audio:rm', id, s),
   onAudioProgress: (cb) => ipcRenderer.on('audio:progress', (e, d) => cb(d)),
   onAdhan: (cb) => ipcRenderer.on('adhan:play', (e, d) => cb(d)),
+  onAudioStop: (cb) => ipcRenderer.on('audio:stop', () => cb()),
   asrStatus: () => ipcRenderer.invoke('asr:status'),
   asrDownload: () => ipcRenderer.invoke('asr:download'),
   asrDelete: () => ipcRenderer.invoke('asr:delete'),

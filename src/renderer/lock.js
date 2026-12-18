@@ -10,6 +10,7 @@ api.onAdhan((d) => {
   b.id = 'st'; b.className = 'alt'; b.textContent = 'إيقاف الأذان'; b.style.cssText = 'position:fixed;top:14px;right:14px;font-size:14px;padding:8px 14px';
   b.onclick = stopAdhan; document.body.appendChild(b);
 });
+api.onAudioStop(() => stopAdhan());
 const $ = (s) => document.querySelector(s);
 const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 let P = null;

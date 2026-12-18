@@ -30,11 +30,32 @@ function init() {
   api.state().then((s) => { S = s; return api.countries(); }).then((c) => { C = c; go(S.settings.setupDone ? 'home' : 'setup'); });
 }
 async function refresh() { S = await api.state(); }
+
+// ---------------------------------------------------------------- where you were
+// Every screen remembers its own scroll position, so coming back from any page returns
+// to the same place instead of jumping to the top (his request, Dec 18 2026).
+const SCROLL = {};
+let viewKey = '';
+function viewRestore() {
+  const m = $('#main');
+  const k = viewKey;
+  const y = SCROLL[k] || 0;          // a screen you have not scrolled yet opens at the top
+  m.scrollTop = y;
+  if (!y) return;
+  requestAnimationFrame(() => { if (viewKey === k) m.scrollTop = y; });
+}
+function viewSet(key) { viewKey = key; viewRestore(); }
+(function () {
+  const m = $('#main');
+  if (m) m.addEventListener('scroll', () => { if (viewKey) SCROLL[viewKey] = m.scrollTop; }, { passive: true });
+})();
+
 function go(k) {
   tab = k; clearInterval(timer); stopAudio(); stopSurah(); if (typeof hzStopAll === 'function') hzStopAll();
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.id === 't-' + k));
   const m = $('#main'); m.replaceChildren(); m.scrollTop = 0;
   ({ home, quran, hifz: hifzScreen, adhkar, postprayer: postprayerScreen, madhahib: madhahibScreen, dua: duaScreen, tasbeeh, qibla, settings, about, setup }[k])(m);
+  viewSet('tab:' + k);
 }
 function stopAudio() { if (audio) { audio.pause(); audio = null; } document.querySelectorAll('.playing').forEach((b) => { b.classList.remove('playing'); b.textContent = '▶ استماع'; }); }
 function playBtn(url) {
@@ -201,6 +222,7 @@ function page(n) {
     el('button', { className: 'gold', textContent: bm === n ? '✔ علامة هنا' : 'ضع علامة', onclick: (e) => { bm = n; localStorage.setItem('bm', JSON.stringify(n)); e.target.textContent = '✔ علامة هنا'; } }),
     el('button', { className: 'alt', textContent: 'الفهرس', onclick: () => go('quran') }));
   m.append(bar, el('div', { className: 'muted', textContent: 'اضغط على أي آية لعرض التفسير الميسر.' }), box, taf, bar.cloneNode(false));
+  viewSet('page:' + n);
 }
 
 // ---------------------------------------------------------------- adhkar
@@ -232,11 +254,13 @@ function showDhikrList(title, items) {
     if (it.u) cd.append(playBtn(it.u));
     m.append(cd);
   });
+  viewSet('adhkar:' + title);
 }
 function showList(title, texts, urls) {
   stopAudio(); const m = $('#main'); m.replaceChildren();
   m.append(el('button', { className: 'alt', textContent: '→ رجوع', onclick: () => go('adhkar') }), el('h2', { textContent: title }));
   texts.forEach((t, i) => m.append(el('div', { className: 'card' }, el('div', { className: 'dhikr', textContent: t }), urls && urls[i] ? playBtn(urls[i]) : '')));
+  viewSet('hisn:' + title);
 }
 
 
@@ -254,6 +278,7 @@ function postprayerScreen(m) {
     m.append(el('div', { className: 'card', style: 'text-align:center' },
       el('button', { className: 'big', textContent: 'أدعية مستحبة', onclick: () => { sessionStorage.setItem('pp_sec', 'masjid'); postprayerScreen(m); } }),
       el('div', { className: 'muted', textContent: 'أدعية مسجد أبو الحجاج بعد الصلاة' })));
+    viewSet('pp:menu');
     return;
   }
   const isSunnah = sec === 'sunnah';
@@ -277,6 +302,7 @@ function postprayerScreen(m) {
     if (idx >= steps.length) {
       m.append(el('div', { className: 'card', style: 'text-align:center' }, el('div', { className: 'dhikr', textContent: 'تمّت الأذكار، تقبّل الله طاعتكم 🤲🤍' }),
         el('button', { textContent: 'ابدأ من جديد', onclick: () => { sessionStorage.setItem(idxKey, '0'); postprayerScreen(m); } })));
+      viewSet('pp:' + sec + ':' + idx);
       return;
     }
     const it = steps[idx];
@@ -293,6 +319,7 @@ function postprayerScreen(m) {
       el('div', { className: 'dhikr', textContent: it.ar }),
       it.s ? el('div', { className: 'muted', textContent: it.s }) : '',
       cnum, btn));
+    viewSet('pp:' + sec + ':' + idx);
   };
   draw();
 }
@@ -309,6 +336,7 @@ function madhahibScreen(m) {
       el('div', { className: 'card' }, el('b', { textContent: 'المذهب' }),
         el('div', { className: 'small', textContent: mm.definition + '\n\nطريقة الاستدلال: ' + mm.method + '\n\nما يميزه: ' + mm.distinctive })),
       el('div', { className: 'muted', textContent: 'المصادر: ' + mm.sources }));
+    viewSet('mh:' + mm.school);
   };
   const list = el('div', { className: 'list' });
   D.madhahib.forEach((mm) => list.append(el('a', { textContent: mm.school + ' — ' + mm.imam, onclick: () => open(mm) })));
@@ -325,6 +353,7 @@ function duaScreen(m) {
       el('div', { className: 'muted', textContent: '( بارك الله فيه🤲🤍 )' }),
       au,
       el('div', { className: 'muted', textContent: 'يعمل بدون إنترنت.' })));
+  viewSet('dua');
 }
 
 // ---------------------------------------------------------------- downloads manager
@@ -374,8 +403,10 @@ function downloadsScreen(m) {
       list.append(row);
     });
     box.append(list);
+    viewRestore();
   }
   drawList();
+  viewSet('dl');
 }
 
 // ---------------------------------------------------------------- tasbeeh
